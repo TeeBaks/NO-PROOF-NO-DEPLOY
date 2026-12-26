@@ -1,0 +1,13 @@
+account,year,month,gain_loss,interest_usd,interest_cad
+Demo Margin 1,2026,January,420.00,12.50,1.00
+Demo Margin 1,2026,February,-150.00,10.00,0
+Demo Margin 1,2026,March,310.00,11.25,0.50
+Demo Margin 1,2026,April,275.50,9.75,0
+Demo Margin 1,2026,May,-80.25,10.10,0
+Demo Margin 1,2026,June,190.00,8.40,0.75
+Demo Margin 2,2026,January,0,0,0
+Demo Margin 2,2026,February,60.00,2.00,0
+Demo Margin 2,2026,March,-45.00,2.10,0
+Demo Non-registered,2026,January,75.00,0,0
+Demo Non-registered,2026,February,20.00,0,0
+Demo Non-registered,2026,March,35.75,0,0

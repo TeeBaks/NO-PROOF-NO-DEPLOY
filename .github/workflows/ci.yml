@@ -1,0 +1,69 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: returns
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: returns
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U returns" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: returns
+      PGPASSWORD: ci-only
+      PGDATABASE: returns
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/azure
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -diff
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  # Builds a throwaway cluster on every push. Week 5 turns this into the nightly drill.
+  cluster:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: npnd
+      - run: make deploy
+      - run: make smoke
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl -n returns get pods,pvc,events
+          kubectl -n returns logs deployment/returns --tail=50 || true
+          kubectl -n returns logs statefulset/returns-db --tail=50 || true

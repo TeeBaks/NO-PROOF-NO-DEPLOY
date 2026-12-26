@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars only if you need to change a default.
+# location   = "canadacentral"
+# node_size  = "Standard_D2as_v7"
+# node_count = 1

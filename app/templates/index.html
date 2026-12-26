@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading returns</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --loss: light-dark(#b42318, #ff8a7a); }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  th, td { padding: .35rem .5rem; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  tfoot td { font-weight: 600; }
+  .loss { color: var(--loss); }
+  .total { font-size: 1.75rem; font-weight: 650; margin: 0; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+  label { display: grid; gap: .2rem; font-size: .9rem; }
+  input, select, button { font: inherit; padding: .4rem; box-sizing: border-box; width: 100%; }
+  button { align-self: end; }
+  footer { margin: 2rem 0; font-size: .85rem; opacity: .75; }
+</style>
+</head>
+<body>
+{% macro usd(v) %}<span{% if v < 0 %} class="loss"{% endif %}>{{ "{:,.2f}".format(v) }}</span>{% endmacro %}
+<h1>Trading returns</h1>
+{% if error %}<p role="alert" class="loss">Not saved. {{ error }}</p>{% endif %}
+<p>Gain or loss after USD interest, all accounts</p>
+<p class="total">{{ usd(total.net_usd) }} USD</p>
+<p>CAD interest, kept separate: {{ "{:,.2f}".format(total.interest_cad) }} CAD</p>
+
+{% for g in groups %}
+<h2>{{ g.account }}, {{ g.year }}</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Month</th><th>Gain/Loss USD</th><th>Interest USD</th><th>Interest CAD</th></tr></thead>
+  <tbody>
+  {% for r in g.rows %}<tr><td>{{ months[r[2] - 1] }}</td><td>{{ usd(r[3]) }}</td><td>{{ usd(r[4]) }}</td><td>{{ usd(r[5]) }}</td></tr>
+  {% endfor %}</tbody>
+  <tfoot><tr><td>Total</td><td>{{ usd(g.totals.gain_loss) }}</td><td>{{ usd(g.totals.interest_usd) }}</td><td>{{ usd(g.totals.interest_cad) }}</td></tr></tfoot>
+</table></div>
+{% else %}
+<p>No months yet. Add one below, or run <code>make sample</code> to load made-up data.</p>
+{% endfor %}
+
+<h2>Add or correct a month</h2>
+<form method="post" action="/returns">
+  <label>Account <input name="account" required maxlength="60"></label>
+  <label>Year <input name="year" required inputmode="numeric" value="2026"></label>
+  <label>Month <select name="month">{% for m in months %}<option>{{ m }}</option>{% endfor %}</select></label>
+  <label>Gain/Loss USD (minus for a loss) <input name="gain_loss" required></label>
+  <label>Interest USD <input name="interest_usd" inputmode="decimal"></label>
+  <label>Interest CAD <input name="interest_cad" inputmode="decimal"></label>
+  <button>Save month</button>
+</form>
+<footer>Version {{ version }} · <a href="/proof">recovery proof</a></footer>
+</body>
+</html>

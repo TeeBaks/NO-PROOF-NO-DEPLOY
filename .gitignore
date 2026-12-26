@@ -1,0 +1,16 @@
+# Terraform state can hold secrets
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+__pycache__/
+.pytest_cache/
+.venv/
+.DS_Store
+
+# Real trading data never goes in this public repo
+*.xlsx
+*.xls
+*.csv
+!app/sample_returns.csv
+private/

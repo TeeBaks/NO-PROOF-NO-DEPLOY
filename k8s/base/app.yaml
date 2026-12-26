@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: returns
+spec:
+  selector:
+    app: returns
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: returns
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: returns
+  template:
+    metadata:
+      labels:
+        app: returns
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: returns
+          image: returns            # each overlay sets the registry and tag
+          env:
+            - name: PGHOST
+              value: returns-db
+            - name: PGUSER
+              value: returns
+            - name: PGDATABASE
+              value: returns
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: returns-db
+                  key: password
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 4      # the app waits up to 3 seconds for the database
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 4
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp       # gunicorn needs one writable folder
+      volumes:
+        - name: tmp
+          emptyDir: {}
