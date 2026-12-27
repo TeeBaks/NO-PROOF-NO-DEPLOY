@@ -4,5 +4,5 @@ resources:
   - ../../base
 images:
   - name: returns
-    newName: REGISTRY_NOT_SET/returns
-    newTag: "not-set"
+    newName: npndmkixr8.azurecr.io/returns
+    newTag: "a6d1a06"
